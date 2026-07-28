@@ -1,0 +1,940 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>校园电瓶车租赁管理系统</title>
+<style>
+/* ============ 基础样式 ============ */
+* { margin: 0; padding: 0; box-sizing: border-box; }
+body { font-family: "Microsoft YaHei", "PingFang SC", sans-serif; background: #f0f2f5; color: #333; }
+a { text-decoration: none; color: inherit; }
+
+/* ============ 登录页 ============ */
+.login-wrapper {
+  display: flex; justify-content: center; align-items: center; min-height: 100vh;
+  background: linear-gradient(135deg, #1a73e8 0%, #0d47a1 50%, #01579b 100%);
+}
+.login-box {
+  background: #fff; border-radius: 12px; padding: 40px; width: 420px;
+  box-shadow: 0 20px 60px rgba(0,0,0,.3);
+}
+.login-box h1 { text-align: center; font-size: 22px; color: #1a73e8; margin-bottom: 8px; }
+.login-box .subtitle { text-align: center; color: #999; font-size: 13px; margin-bottom: 28px; }
+.form-group { margin-bottom: 18px; }
+.form-group label { display: block; font-size: 13px; color: #666; margin-bottom: 6px; font-weight: 600; }
+.form-group input, .form-group select {
+  width: 100%; padding: 10px 14px; border: 1px solid #ddd; border-radius: 6px;
+  font-size: 14px; outline: none; transition: border .2s;
+}
+.form-group input:focus, .form-group select:focus { border-color: #1a73e8; }
+.btn {
+  display: inline-block; padding: 10px 24px; border: none; border-radius: 6px;
+  font-size: 14px; cursor: pointer; transition: all .2s;
+}
+.btn-primary { width: 100%; background: #1a73e8; color: #fff; font-size: 16px; padding: 12px; }
+.btn-primary:hover { background: #1557b0; }
+.btn-sm { padding: 6px 14px; font-size: 12px; }
+
+/* ============ 主布局 ============ */
+.layout { display: none; min-height: 100vh; }
+.layout.active { display: flex; }
+.sidebar {
+  width: 220px; background: #001529; color: #fff; display: flex; flex-direction: column;
+  position: fixed; top: 0; left: 0; bottom: 0; z-index: 100;
+}
+.sidebar-header { padding: 20px; text-align: center; border-bottom: 1px solid rgba(255,255,255,.1); }
+.sidebar-header h2 { font-size: 16px; color: #fff; }
+.sidebar-header .role-tag { font-size: 12px; color: #69c0ff; margin-top: 4px; }
+.sidebar-nav { flex: 1; overflow-y: auto; padding: 8px 0; }
+.nav-item {
+  display: flex; align-items: center; gap: 10px; padding: 12px 24px;
+  cursor: pointer; transition: all .2s; font-size: 14px; color: rgba(255,255,255,.65);
+}
+.nav-item:hover { color: #fff; background: rgba(255,255,255,.08); }
+.nav-item.active { color: #fff; background: #1a73e8; }
+.nav-item .icon { font-size: 18px; width: 24px; text-align: center; }
+.sidebar-footer { padding: 16px; border-top: 1px solid rgba(255,255,255,.1); }
+.sidebar-footer .logout-btn {
+  display: block; width: 100%; padding: 10px; background: rgba(255,255,255,.1); color: #ff7875;
+  border: none; border-radius: 6px; cursor: pointer; font-size: 14px; text-align: center;
+}
+.sidebar-footer .logout-btn:hover { background: rgba(255,77,79,.2); }
+
+/* ============ 主内容区 ============ */
+.main-content {
+  flex: 1; margin-left: 220px; padding: 24px; min-height: 100vh;
+}
+.page { display: none; }
+.page.active { display: block; }
+
+/* ============ 统计卡片 ============ */
+.stats-row { display: flex; gap: 16px; margin-bottom: 20px; flex-wrap: wrap; }
+.stat-card {
+  flex: 1; min-width: 160px; background: #fff; border-radius: 8px; padding: 20px;
+  box-shadow: 0 2px 8px rgba(0,0,0,.06); text-align: center;
+}
+.stat-card .num { font-size: 32px; font-weight: 700; }
+.stat-card .label { font-size: 13px; color: #999; margin-top: 4px; }
+.stat-card.blue .num { color: #1a73e8; }
+.stat-card.green .num { color: #52c41a; }
+.stat-card.orange .num { color: #fa8c16; }
+.stat-card.red .num { color: #f5222d; }
+
+/* ============ 工具栏 ============ */
+.toolbar {
+  display: flex; justify-content: space-between; align-items: center;
+  margin-bottom: 16px; gap: 12px; flex-wrap: wrap;
+}
+.toolbar-left { display: flex; gap: 10px; align-items: center; }
+.toolbar input[type="text"] {
+  padding: 8px 14px; border: 1px solid #ddd; border-radius: 6px; font-size: 13px; width: 220px;
+}
+.btn-add { background: #1a73e8; color: #fff; }
+.btn-add:hover { background: #1557b0; }
+.btn-edit { background: #fa8c16; color: #fff; }
+.btn-edit:hover { background: #d46b08; }
+.btn-del { background: #f5222d; color: #fff; }
+.btn-del:hover { background: #cf1322; }
+.btn-search { background: #52c41a; color: #fff; }
+.btn-search:hover { background: #389e0d; }
+
+/* ============ 表格 ============ */
+.table-wrapper { background: #fff; border-radius: 8px; box-shadow: 0 2px 8px rgba(0,0,0,.06); overflow: auto; }
+table { width: 100%; border-collapse: collapse; font-size: 13px; }
+th { background: #fafafa; padding: 12px 14px; text-align: left; font-weight: 600; border-bottom: 2px solid #f0f0f0; white-space: nowrap; }
+td { padding: 10px 14px; border-bottom: 1px solid #f0f0f0; }
+tr:hover td { background: #e6f7ff; }
+.badge {
+  display: inline-block; padding: 2px 10px; border-radius: 10px; font-size: 12px;
+  font-weight: 500;
+}
+.badge-idle { background: #e6f7ff; color: #1a73e8; }
+.badge-riding { background: #fff7e6; color: #fa8c16; }
+.badge-repair { background: #fff1f0; color: #f5222d; }
+.badge-scrap { background: #f5f5f5; color: #999; }
+.badge-paid { background: #f6ffed; color: #52c41a; }
+.badge-doing { background: #fff7e6; color: #fa8c16; }
+
+/* ============ 弹窗 ============ */
+.modal-overlay {
+  display: none; position: fixed; top: 0; left: 0; right: 0; bottom: 0;
+  background: rgba(0,0,0,.45); z-index: 1000; justify-content: center; align-items: center;
+}
+.modal-overlay.show { display: flex; }
+.modal {
+  background: #fff; border-radius: 10px; padding: 28px; width: 520px; max-height: 80vh;
+  overflow-y: auto; box-shadow: 0 10px 40px rgba(0,0,0,.2);
+}
+.modal h3 { font-size: 18px; margin-bottom: 20px; color: #333; }
+.modal .form-row { display: flex; gap: 12px; }
+.modal .form-row .form-group { flex: 1; }
+.modal-footer { display: flex; justify-content: flex-end; gap: 10px; margin-top: 20px; }
+.modal-footer .btn-cancel { background: #f5f5f5; color: #666; }
+.modal-footer .btn-cancel:hover { background: #e8e8e8; }
+.modal-footer .btn-submit { background: #1a73e8; color: #fff; }
+
+/* ============ 区域卡片 ============ */
+.area-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; }
+.area-card {
+  background: #fff; border-radius: 8px; padding: 20px; box-shadow: 0 2px 8px rgba(0,0,0,.06);
+  text-align: center; transition: transform .2s;
+}
+.area-card:hover { transform: translateY(-2px); }
+.area-card .area-name { font-size: 18px; font-weight: 700; margin-bottom: 8px; }
+.area-card .area-info { font-size: 13px; color: #999; }
+.area-card .progress-bar {
+  height: 8px; background: #f0f0f0; border-radius: 4px; margin-top: 10px; overflow: hidden;
+}
+.area-card .progress-fill {
+  height: 100%; border-radius: 4px; transition: width .3s;
+}
+.area-card .progress-fill.low { background: #52c41a; }
+.area-card .progress-fill.mid { background: #fa8c16; }
+.area-card .progress-fill.high { background: #f5222d; }
+
+/* ============ 财务报告 ============ */
+.report-section { margin-bottom: 20px; }
+.report-section h3 { font-size: 16px; margin-bottom: 12px; color: #1a73e8; }
+.report-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+.report-table td { padding: 8px 14px; border: 1px solid #f0f0f0; }
+.report-table .label-col { background: #fafafa; font-weight: 600; width: 180px; }
+
+/* ============ 响应式 ============ */
+@media (max-width: 768px) {
+  .sidebar { width: 60px; }
+  .sidebar-header h2, .sidebar-header .role-tag, .nav-item span { display: none; }
+  .main-content { margin-left: 60px; }
+  .stats-row { flex-direction: column; }
+  .area-grid { grid-template-columns: repeat(2, 1fr); }
+}
+</style>
+</head>
+<body>
+
+<!-- ==================== 登录页 ==================== -->
+<div id="loginPage" class="login-wrapper">
+  <div class="login-box">
+    <h1>🚲 校园电瓶车租赁系统</h1>
+    <p class="subtitle">Campus E-Bike Rental Management</p>
+    <div class="form-group">
+      <label>🔑 选择登录角色</label>
+      <select id="loginRole">
+        <option value="0">管理员</option>
+        <option value="1">调度维保员</option>
+        <option value="2">财务人员</option>
+      </select>
+    </div>
+    <div class="form-group">
+      <label>👤 登录站号</label>
+      <input type="text" id="loginAccount" placeholder="请输入站号">
+    </div>
+    <div class="form-group">
+      <label>🔒 登录密码</label>
+      <input type="password" id="loginPwd" placeholder="请输入密码">
+    </div>
+    <div class="form-group">
+      <button class="btn btn-primary" onclick="doLogin()">登 录</button>
+    </div>
+    <p style="text-align:center;font-size:12px;color:#bbb;margin-top:12px;">
+      演示账号：202505010315 / 88888888（管理员）
+    </p>
+  </div>
+</div>
+
+<!-- ==================== 主界面 ==================== -->
+<div id="mainLayout" class="layout">
+
+  <!-- 左侧导航 -->
+  <div class="sidebar">
+    <div class="sidebar-header">
+      <h2>🚲 电瓶车租赁</h2>
+      <div class="role-tag" id="sidebarRole">管理员</div>
+    </div>
+    <div class="sidebar-nav" id="sidebarNav">
+      <!-- JS动态生成 -->
+    </div>
+    <div class="sidebar-footer">
+      <button class="logout-btn" onclick="doLogout()">🚪 退出登录</button>
+    </div>
+  </div>
+
+  <!-- 右侧内容 -->
+  <div class="main-content">
+    <!-- 车辆管理 -->
+    <div class="page active" id="page-vehicle">
+      <h2 style="margin-bottom:16px;">🚲 车辆管理</h2>
+      <div class="stats-row" id="vehicleStats"></div>
+      <div class="toolbar">
+        <div class="toolbar-left">
+          <button class="btn btn-add btn-sm" onclick="openVehicleModal()">+ 添加车辆</button>
+          <input type="text" id="vehicleSearch" placeholder="🔍 搜索车辆编号或品牌..." oninput="renderVehiclePage()">
+        </div>
+      </div>
+      <div class="table-wrapper"><table id="vehicleTable"></table></div>
+    </div>
+
+    <!-- 用户管理 -->
+    <div class="page" id="page-user">
+      <h2 style="margin-bottom:16px;">👤 用户管理</h2>
+      <div class="stats-row" id="userStats"></div>
+      <div class="toolbar">
+        <div class="toolbar-left">
+          <button class="btn btn-add btn-sm" onclick="openUserModal()">+ 添加用户</button>
+          <input type="text" id="userSearch" placeholder="🔍 搜索用户名或站号..." oninput="renderUserPage()">
+        </div>
+      </div>
+      <div class="table-wrapper"><table id="userTable"></table></div>
+    </div>
+
+    <!-- 停车区域 -->
+    <div class="page" id="page-area">
+      <h2 style="margin-bottom:16px;">🅿️ 停车区域</h2>
+      <div class="stats-row" id="areaStats"></div>
+      <div class="area-grid" id="areaGrid"></div>
+    </div>
+
+    <!-- 维保记录 -->
+    <div class="page" id="page-maintenance">
+      <h2 style="margin-bottom:16px;">🔧 维保记录</h2>
+      <div class="stats-row" id="maintenanceStats"></div>
+      <div class="toolbar">
+        <div class="toolbar-left">
+          <button class="btn btn-add btn-sm" onclick="openMaintenanceModal()">+ 添加记录</button>
+          <input type="text" id="maintenanceSearch" placeholder="🔍 输入车辆编号查询..." oninput="renderMaintenancePage()">
+          <button class="btn btn-search btn-sm" onclick="renderMaintenancePage()">查询</button>
+        </div>
+      </div>
+      <div class="table-wrapper"><table id="maintenanceTable"></table></div>
+    </div>
+
+    <!-- 骑行订单 -->
+    <div class="page" id="page-order">
+      <h2 style="margin-bottom:16px;">📋 骑行订单</h2>
+      <div class="stats-row" id="orderStats"></div>
+      <div class="toolbar">
+        <div class="toolbar-left">
+          <button class="btn btn-add btn-sm" onclick="openOrderModal()">+ 添加订单</button>
+          <input type="text" id="orderSearch" placeholder="🔍 搜索订单号..." oninput="renderOrderPage()">
+        </div>
+      </div>
+      <div class="table-wrapper"><table id="orderTable"></table></div>
+    </div>
+
+    <!-- 财务流水 -->
+    <div class="page" id="page-finance">
+      <h2 style="margin-bottom:16px;">💰 财务流水</h2>
+      <div class="stats-row" id="financeStats"></div>
+      <div class="toolbar">
+        <div class="toolbar-left">
+          <button class="btn btn-add btn-sm" onclick="openFinanceModal()">+ 添加流水</button>
+        </div>
+      </div>
+      <div class="table-wrapper"><table id="financeTable"></table></div>
+      <div class="report-section" id="financeReport" style="margin-top:20px;"></div>
+    </div>
+  </div>
+</div>
+
+<!-- ==================== 弹窗容器 ==================== -->
+<div class="modal-overlay" id="modalOverlay">
+  <div class="modal" id="modalContent"></div>
+</div>
+
+<script>
+// ==================== 数据层 ====================
+const ROLE_LABELS = ['管理员', '调度维保员', '财务人员'];
+const IDENTITY_LABELS = ['学生', '教职工'];
+const STATUS_LABELS = ['闲置', '骑行中', '维修中', '报废'];
+const AREA_NAMES = ['A区', 'B区', 'C区', 'D区', 'E区', '第二食堂', '图书馆', '第三食堂'];
+
+function getDB() {
+  let raw = localStorage.getItem('ebike_db');
+  if (raw) return JSON.parse(raw);
+  // 初始化默认数据
+  let db = {
+    vehicles: [],
+    users: [{
+      id: 'ADMIN001', name: '系统管理员', identityType: 1, stuJobId: 'ADMIN001',
+      phone: '13634035880', credit: 999, balance: 9999, regDate: '2026-06-01',
+      role: 0, loginAccount: '202505010315', password: '88888888'
+    }],
+    areas: AREA_NAMES.map((name, i) => ({
+      areaId: String(i + 1), areaName: name, maxCap: 30, currentNum: 0
+    })),
+    maintenances: [],
+    orders: [],
+    finances: []
+  };
+  saveDB(db);
+  return db;
+}
+
+function saveDB(db) {
+  localStorage.setItem('ebike_db', JSON.stringify(db));
+}
+
+// ==================== 登录逻辑 ====================
+let currentRole = -1;
+let currentPage = 'vehicle';
+
+function doLogin() {
+  let role = parseInt(document.getElementById('loginRole').value);
+  let account = document.getElementById('loginAccount').value.trim();
+  let pwd = document.getElementById('loginPwd').value.trim();
+  if (!account || !pwd) { alert('请输入站号和密码！'); return; }
+
+  let db = getDB();
+  for (let u of db.users) {
+    if (u.loginAccount === account && u.password === pwd && u.role === role) {
+      currentRole = role;
+      document.getElementById('loginPage').style.display = 'none';
+      document.getElementById('mainLayout').classList.add('active');
+      document.getElementById('sidebarRole').textContent = ROLE_LABELS[role];
+      buildSidebar();
+      switchPage(role === 0 ? 'vehicle' : (role === 1 ? 'vehicle' : 'finance'));
+      return;
+    }
+  }
+  alert('登录失败！站号、密码或角色不匹配！');
+}
+
+function doLogout() {
+  currentRole = -1;
+  document.getElementById('mainLayout').classList.remove('active');
+  document.getElementById('loginPage').style.display = 'flex';
+  document.getElementById('loginAccount').value = '';
+  document.getElementById('loginPwd').value = '';
+}
+
+// ==================== 侧边栏 ====================
+function buildSidebar() {
+  let menus = [];
+  if (currentRole === 0) { // 管理员 - 全部
+    menus = [
+      { id: 'vehicle', icon: '🚲', label: '车辆管理' },
+      { id: 'user', icon: '👤', label: '用户管理' },
+      { id: 'area', icon: '🅿️', label: '停车区域' },
+      { id: 'maintenance', icon: '🔧', label: '维保记录' },
+      { id: 'order', icon: '📋', label: '骑行订单' },
+      { id: 'finance', icon: '💰', label: '财务流水' },
+    ];
+  } else if (currentRole === 1) { // 调度维保员
+    menus = [
+      { id: 'vehicle', icon: '🚲', label: '车辆管理' },
+      { id: 'maintenance', icon: '🔧', label: '维保记录' },
+      { id: 'area', icon: '🅿️', label: '停车区域' },
+      { id: 'order', icon: '📋', label: '骑行订单' },
+    ];
+  } else { // 财务
+    menus = [
+      { id: 'finance', icon: '💰', label: '财务流水' },
+      { id: 'order', icon: '📋', label: '骑行订单' },
+    ];
+  }
+
+  let html = '';
+  for (let m of menus) {
+    html += `<div class="nav-item ${m.id === currentPage ? 'active' : ''}" onclick="switchPage('${m.id}')">
+      <span class="icon">${m.icon}</span><span>${m.label}</span></div>`;
+  }
+  document.getElementById('sidebarNav').innerHTML = html;
+}
+
+function switchPage(pageId) {
+  currentPage = pageId;
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.getElementById('page-' + pageId).classList.add('active');
+  document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+  // 激活对应导航项
+  let items = document.querySelectorAll('.nav-item');
+  for (let item of items) {
+    if (item.textContent.includes(getPageLabel(pageId))) item.classList.add('active');
+  }
+  renderPage(pageId);
+}
+
+function getPageLabel(pageId) {
+  let map = { vehicle: '车辆管理', user: '用户管理', area: '停车区域', maintenance: '维保记录', order: '骑行订单', finance: '财务流水' };
+  return map[pageId] || '';
+}
+
+function renderPage(pageId) {
+  switch (pageId) {
+    case 'vehicle': renderVehiclePage(); break;
+    case 'user': renderUserPage(); break;
+    case 'area': renderAreaPage(); break;
+    case 'maintenance': renderMaintenancePage(); break;
+    case 'order': renderOrderPage(); break;
+    case 'finance': renderFinancePage(); break;
+  }
+}
+
+// ==================== 车辆管理 ====================
+function renderVehiclePage() {
+  let db = getDB();
+  let search = (document.getElementById('vehicleSearch')?.value || '').toLowerCase();
+  let list = db.vehicles;
+  if (search) list = list.filter(v => v.id.toLowerCase().includes(search) || v.brand.toLowerCase().includes(search));
+
+  // 统计
+  let counts = [0, 0, 0, 0];
+  db.vehicles.forEach(v => counts[v.status] = (counts[v.status] || 0) + 1);
+  document.getElementById('vehicleStats').innerHTML = `
+    <div class="stat-card blue"><div class="num">${db.vehicles.length}</div><div class="label">车辆总数</div></div>
+    <div class="stat-card green"><div class="num">${counts[0]}</div><div class="label">闲置车辆</div></div>
+    <div class="stat-card orange"><div class="num">${counts[1]}</div><div class="label">骑行中</div></div>
+    <div class="stat-card red"><div class="num">${counts[2]}</div><div class="label">维修中</div></div>
+  `;
+
+  let html = `<thead><tr>
+    <th>编号</th><th>品牌</th><th>电量</th><th>投放批次</th><th>状态</th><th>所在区域</th><th>操作</th>
+  </tr></thead><tbody>`;
+  for (let v of list) {
+    let badgeCls = ['badge-idle', 'badge-riding', 'badge-repair', 'badge-scrap'][v.status];
+    html += `<tr>
+      <td>${v.id}</td><td>${v.brand}</td><td>${v.battery}%</td><td>第${v.batch}批</td>
+      <td><span class="badge ${badgeCls}">${STATUS_LABELS[v.status]}</span></td>
+      <td>${v.areaId}</td>
+      <td>
+        <button class="btn btn-edit btn-sm" onclick="openVehicleModal('${v.id}')">编辑</button>
+        <button class="btn btn-del btn-sm" onclick="deleteVehicle('${v.id}')">删除</button>
+      </td></tr>`;
+  }
+  html += '</tbody>';
+  document.getElementById('vehicleTable').innerHTML = html;
+}
+
+function openVehicleModal(editId) {
+  let db = getDB();
+  let v = editId ? db.vehicles.find(x => x.id === editId) : null;
+  let areas = db.areas.map(a => `<option value="${a.areaId}" ${v && v.areaId === a.areaId ? 'selected' : ''}>${a.areaName}(${a.areaId})</option>`).join('');
+
+  document.getElementById('modalContent').innerHTML = `
+    <h3>${v ? '编辑车辆' : '添加车辆'}</h3>
+    <div class="form-row">
+      <div class="form-group"><label>车辆编号</label><input type="text" id="f_vid" value="${v ? v.id : ''}" ${v ? 'readonly' : ''}></div>
+      <div class="form-group"><label>品牌</label><input type="text" id="f_vbrand" value="${v ? v.brand : ''}"></div>
+    </div>
+    <div class="form-row">
+      <div class="form-group"><label>电量 (%)</label><input type="number" id="f_vbattery" value="${v ? v.battery : 100}" min="0" max="100"></div>
+      <div class="form-group"><label>投放批次</label><input type="number" id="f_vbatch" value="${v ? v.batch : 1}" min="1"></div>
+    </div>
+    <div class="form-row">
+      <div class="form-group"><label>状态</label><select id="f_vstatus">
+        ${STATUS_LABELS.map((s,i) => `<option value="${i}" ${v && v.status===i?'selected':''}>${s}</option>`).join('')}
+      </select></div>
+      <div class="form-group"><label>所在区域</label><select id="f_varea">${areas}</select></div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-cancel btn-sm" onclick="closeModal()">取消</button>
+      <button class="btn btn-submit btn-sm" onclick="saveVehicle('${editId || ''}')">保存</button>
+    </div>`;
+  document.getElementById('modalOverlay').classList.add('show');
+}
+
+function saveVehicle(editId) {
+  let db = getDB();
+  let data = {
+    id: document.getElementById('f_vid').value.trim(),
+    brand: document.getElementById('f_vbrand').value.trim(),
+    battery: parseInt(document.getElementById('f_vbattery').value),
+    batch: parseInt(document.getElementById('f_vbatch').value),
+    status: parseInt(document.getElementById('f_vstatus').value),
+    areaId: document.getElementById('f_varea').value
+  };
+  if (!data.id || !data.brand) { alert('请填写完整信息！'); return; }
+
+  if (editId) {
+    let idx = db.vehicles.findIndex(v => v.id === editId);
+    if (idx >= 0) {
+      // 更新区域车辆数
+      updateAreaCount(db, db.vehicles[idx].areaId, -1);
+      db.vehicles[idx] = data;
+      updateAreaCount(db, data.areaId, 1);
+    }
+  } else {
+    if (db.vehicles.find(v => v.id === data.id)) { alert('车辆编号已存在！'); return; }
+    db.vehicles.push(data);
+    updateAreaCount(db, data.areaId, 1);
+  }
+  saveDB(db);
+  closeModal();
+  renderVehiclePage();
+}
+
+function deleteVehicle(id) {
+  if (!confirm('确定删除该车辆吗？')) return;
+  let db = getDB();
+  let idx = db.vehicles.findIndex(v => v.id === id);
+  if (idx >= 0) {
+    updateAreaCount(db, db.vehicles[idx].areaId, -1);
+    db.vehicles.splice(idx, 1);
+    saveDB(db);
+    renderVehiclePage();
+  }
+}
+
+function updateAreaCount(db, areaId, delta) {
+  let area = db.areas.find(a => a.areaId === areaId);
+  if (area) area.currentNum = Math.max(0, area.currentNum + delta);
+}
+
+// ==================== 用户管理 ====================
+function renderUserPage() {
+  let db = getDB();
+  let search = (document.getElementById('userSearch')?.value || '').toLowerCase();
+  let list = db.users;
+  if (search) list = list.filter(u => u.name.toLowerCase().includes(search) || u.loginAccount.toLowerCase().includes(search));
+
+  let stu = db.users.filter(u => u.identityType === 0).length;
+  let tea = db.users.filter(u => u.identityType === 1).length;
+  document.getElementById('userStats').innerHTML = `
+    <div class="stat-card blue"><div class="num">${db.users.length}</div><div class="label">用户总数</div></div>
+    <div class="stat-card green"><div class="num">${stu}</div><div class="label">学生用户</div></div>
+    <div class="stat-card orange"><div class="num">${tea}</div><div class="label">教职工用户</div></div>
+  `;
+
+  let html = `<thead><tr><th>编号</th><th>姓名</th><th>身份</th><th>学号/工号</th><th>电话</th><th>信用分</th><th>余额</th><th>角色</th><th>登录站号</th><th>操作</th></tr></thead><tbody>`;
+  for (let u of list) {
+    html += `<tr>
+      <td>${u.id}</td><td>${u.name}</td><td>${IDENTITY_LABELS[u.identityType]}</td><td>${u.stuJobId}</td>
+      <td>${u.phone}</td><td>${u.credit}</td><td>¥${u.balance.toFixed(2)}</td>
+      <td>${ROLE_LABELS[u.role]}</td><td>${u.loginAccount}</td>
+      <td>
+        <button class="btn btn-edit btn-sm" onclick="openUserModal('${u.id}')">编辑</button>
+        <button class="btn btn-del btn-sm" onclick="deleteUser('${u.id}')">删除</button>
+      </td></tr>`;
+  }
+  html += '</tbody>';
+  document.getElementById('userTable').innerHTML = html;
+}
+
+function openUserModal(editId) {
+  let db = getDB();
+  let u = editId ? db.users.find(x => x.id === editId) : null;
+  document.getElementById('modalContent').innerHTML = `
+    <h3>${u ? '编辑用户' : '添加用户'}</h3>
+    <div class="form-row">
+      <div class="form-group"><label>用户编号</label><input type="text" id="f_uid" value="${u ? u.id : ''}" ${u?'readonly':''}></div>
+      <div class="form-group"><label>姓名</label><input type="text" id="f_uname" value="${u ? u.name : ''}"></div>
+    </div>
+    <div class="form-row">
+      <div class="form-group"><label>身份</label><select id="f_uidentity">${IDENTITY_LABELS.map((s,i)=>`<option value="${i}" ${u&&u.identityType===i?'selected':''}>${s}</option>`).join('')}</select></div>
+      <div class="form-group"><label>学号/工号</label><input type="text" id="f_ustuid" value="${u ? u.stuJobId : ''}"></div>
+    </div>
+    <div class="form-row">
+      <div class="form-group"><label>电话</label><input type="text" id="f_uphone" value="${u ? u.phone : ''}"></div>
+      <div class="form-group"><label>信用分</label><input type="number" id="f_ucredit" value="${u ? u.credit : 100}" min="0"></div>
+    </div>
+    <div class="form-row">
+      <div class="form-group"><label>余额</label><input type="number" id="f_ubalance" value="${u ? u.balance : 0}" step="0.01"></div>
+      <div class="form-group"><label>角色权限</label><select id="f_urole">${ROLE_LABELS.map((s,i)=>`<option value="${i}" ${u&&u.role===i?'selected':''}>${s}</option>`).join('')}</select></div>
+    </div>
+    <div class="form-row">
+      <div class="form-group"><label>登录站号</label><input type="text" id="f_uaccount" value="${u ? u.loginAccount : ''}"></div>
+      <div class="form-group"><label>密码</label><input type="password" id="f_upwd" value="${u ? u.password : ''}"></div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-cancel btn-sm" onclick="closeModal()">取消</button>
+      <button class="btn btn-submit btn-sm" onclick="saveUser('${editId||''}')">保存</button>
+    </div>`;
+  document.getElementById('modalOverlay').classList.add('show');
+}
+
+function saveUser(editId) {
+  let db = getDB();
+  let data = {
+    id: document.getElementById('f_uid').value.trim(),
+    name: document.getElementById('f_uname').value.trim(),
+    identityType: parseInt(document.getElementById('f_uidentity').value),
+    stuJobId: document.getElementById('f_ustuid').value.trim(),
+    phone: document.getElementById('f_uphone').value.trim(),
+    credit: parseInt(document.getElementById('f_ucredit').value),
+    balance: parseFloat(document.getElementById('f_ubalance').value),
+    role: parseInt(document.getElementById('f_urole').value),
+    loginAccount: document.getElementById('f_uaccount').value.trim(),
+    password: document.getElementById('f_upwd').value.trim(),
+    regDate: editId ? (db.users.find(u => u.id === editId)?.regDate || '2026-01-01') : new Date().toISOString().slice(0, 10)
+  };
+  if (!data.id || !data.name || !data.loginAccount || !data.password) { alert('请填写完整信息！'); return; }
+
+  if (editId) {
+    let idx = db.users.findIndex(u => u.id === editId);
+    if (idx >= 0) db.users[idx] = data;
+  } else {
+    if (db.users.find(u => u.loginAccount === data.loginAccount)) { alert('该站号已被使用！'); return; }
+    if (db.users.find(u => u.id === data.id)) { alert('用户编号已存在！'); return; }
+    db.users.push(data);
+  }
+  saveDB(db);
+  closeModal();
+  renderUserPage();
+}
+
+function deleteUser(id) {
+  if (!confirm('确定删除该用户吗？')) return;
+  let db = getDB();
+  let idx = db.users.findIndex(u => u.id === id);
+  if (idx >= 0) { db.users.splice(idx, 1); saveDB(db); renderUserPage(); }
+}
+
+// ==================== 停车区域 ====================
+function renderAreaPage() {
+  let db = getDB();
+  // 重新计算各区域当前车辆数
+  db.areas.forEach(a => {
+    a.currentNum = db.vehicles.filter(v => v.areaId === a.areaId).length;
+  });
+  saveDB(db);
+
+  let totalCap = db.areas.reduce((s,a) => s + a.maxCap, 0);
+  let totalCur = db.areas.reduce((s,a) => s + a.currentNum, 0);
+  document.getElementById('areaStats').innerHTML = `
+    <div class="stat-card blue"><div class="num">${db.areas.length}</div><div class="label">区域总数</div></div>
+    <div class="stat-card green"><div class="num">${totalCur}</div><div class="label">当前停车总数</div></div>
+    <div class="stat-card orange"><div class="num">${totalCap - totalCur}</div><div class="label">剩余车位</div></div>
+  `;
+
+  let html = '';
+  for (let a of db.areas) {
+    let pct = a.maxCap > 0 ? Math.round(a.currentNum / a.maxCap * 100) : 0;
+    let cls = pct < 50 ? 'low' : (pct < 80 ? 'mid' : 'high');
+    html += `<div class="area-card">
+      <div class="area-name">${a.areaName}</div>
+      <div class="area-info">编号：${a.areaId} | 容量：${a.maxCap} 辆</div>
+      <div class="area-info" style="font-size:24px;font-weight:700;color:#1a73e8;margin:8px 0;">${a.currentNum}</div>
+      <div class="area-info">当前停放</div>
+      <div class="progress-bar"><div class="progress-fill ${cls}" style="width:${pct}%"></div></div>
+      <div style="font-size:11px;color:#999;margin-top:4px;">使用率 ${pct}%</div>
+    </div>`;
+  }
+  document.getElementById('areaGrid').innerHTML = html;
+}
+
+// ==================== 维保记录 ====================
+function renderMaintenancePage() {
+  let db = getDB();
+  let search = (document.getElementById('maintenanceSearch')?.value || '').toLowerCase();
+  let list = db.maintenances;
+  if (search) list = list.filter(m => m.vehicleId.toLowerCase().includes(search));
+
+  let categories = {};
+  db.maintenances.forEach(m => { categories[m.opType] = (categories[m.opType] || 0) + 1; });
+  document.getElementById('maintenanceStats').innerHTML = `
+    <div class="stat-card blue"><div class="num">${db.maintenances.length}</div><div class="label">总记录数</div></div>
+    <div class="stat-card green"><div class="num">${categories['投放']||0}</div><div class="label">投放操作</div></div>
+    <div class="stat-card orange"><div class="num">${categories['区域转移']||0}</div><div class="label">区域转移</div></div>
+    <div class="stat-card red"><div class="num">${categories['车辆维修']||0}</div><div class="label">车辆维修</div></div>
+  `;
+
+  let html = `<thead><tr><th>记录编号</th><th>车辆编号</th><th>操作类型</th><th>操作日期</th><th>操作人员</th></tr></thead><tbody>`;
+  for (let m of list) {
+    html += `<tr><td>${m.id}</td><td>${m.vehicleId}</td><td>${m.opType}</td><td>${m.opDate}</td><td>${m.staff}</td></tr>`;
+  }
+  html += '</tbody>';
+  document.getElementById('maintenanceTable').innerHTML = html;
+}
+
+function openMaintenanceModal() {
+  document.getElementById('modalContent').innerHTML = `
+    <h3>添加维保记录</h3>
+    <div class="form-row">
+      <div class="form-group"><label>记录编号</label><input type="text" id="f_mid"></div>
+      <div class="form-group"><label>车辆编号</label><input type="text" id="f_mvid"></div>
+    </div>
+    <div class="form-row">
+      <div class="form-group"><label>操作类型</label><select id="f_mop">
+        <option>投放</option><option>区域转移</option><option>电池更换</option><option>车辆维修</option>
+      </select></div>
+      <div class="form-group"><label>操作日期</label><input type="date" id="f_mdate"></div>
+    </div>
+    <div class="form-group"><label>操作人员</label><input type="text" id="f_mstaff"></div>
+    <div class="modal-footer">
+      <button class="btn btn-cancel btn-sm" onclick="closeModal()">取消</button>
+      <button class="btn btn-submit btn-sm" onclick="saveMaintenance()">保存</button>
+    </div>`;
+  document.getElementById('modalOverlay').classList.add('show');
+}
+
+function saveMaintenance() {
+  let db = getDB();
+  let data = {
+    id: document.getElementById('f_mid').value.trim(),
+    vehicleId: document.getElementById('f_mvid').value.trim(),
+    opType: document.getElementById('f_mop').value,
+    opDate: document.getElementById('f_mdate').value,
+    staff: document.getElementById('f_mstaff').value.trim()
+  };
+  if (!data.id || !data.vehicleId || !data.opDate) { alert('请填写完整信息！'); return; }
+  db.maintenances.push(data);
+  saveDB(db);
+  closeModal();
+  renderMaintenancePage();
+}
+
+// ==================== 骑行订单 ====================
+function renderOrderPage() {
+  let db = getDB();
+  let search = (document.getElementById('orderSearch')?.value || '').toLowerCase();
+  let list = db.orders;
+  if (search) list = list.filter(o => o.id.toLowerCase().includes(search));
+
+  let doing = db.orders.filter(o => o.status === '进行中').length;
+  let paid = db.orders.filter(o => o.status === '已支付').length;
+  let totalCost = db.orders.reduce((s, o) => s + o.cost, 0);
+  document.getElementById('orderStats').innerHTML = `
+    <div class="stat-card blue"><div class="num">${db.orders.length}</div><div class="label">订单总数</div></div>
+    <div class="stat-card orange"><div class="num">${doing}</div><div class="label">进行中</div></div>
+    <div class="stat-card green"><div class="num">${paid}</div><div class="label">已支付</div></div>
+    <div class="stat-card blue"><div class="num">¥${totalCost.toFixed(2)}</div><div class="label">总金额</div></div>
+  `;
+
+  let html = `<thead><tr><th>订单号</th><th>车辆编号</th><th>用户编号</th><th>起点</th><th>终点</th><th>时长(分钟)</th><th>费用</th><th>状态</th><th>操作</th></tr></thead><tbody>`;
+  for (let o of list) {
+    let badgeCls = o.status === '已支付' ? 'badge-paid' : 'badge-doing';
+    html += `<tr>
+      <td>${o.id}</td><td>${o.vehicleId}</td><td>${o.userId}</td><td>${o.startArea}</td><td>${o.endArea}</td>
+      <td>${o.duration}</td><td>¥${o.cost.toFixed(2)}</td>
+      <td><span class="badge ${badgeCls}">${o.status}</span></td>
+      <td>
+        <button class="btn btn-edit btn-sm" onclick="openOrderModal('${o.id}')">编辑</button>
+        <button class="btn btn-del btn-sm" onclick="deleteOrder('${o.id}')">删除</button>
+      </td></tr>`;
+  }
+  html += '</tbody>';
+  document.getElementById('orderTable').innerHTML = html;
+}
+
+function openOrderModal(editId) {
+  let db = getDB();
+  let o = editId ? db.orders.find(x => x.id === editId) : null;
+  document.getElementById('modalContent').innerHTML = `
+    <h3>${o ? '编辑订单' : '添加订单'}</h3>
+    <div class="form-row">
+      <div class="form-group"><label>订单号</label><input type="text" id="f_oid" value="${o?o.id:''}" ${o?'readonly':''}></div>
+      <div class="form-group"><label>车辆编号</label><input type="text" id="f_ovid" value="${o?o.vehicleId:''}"></div>
+    </div>
+    <div class="form-row">
+      <div class="form-group"><label>用户编号</label><input type="text" id="f_ouid" value="${o?o.userId:''}"></div>
+      <div class="form-group"><label>起点区域</label><input type="text" id="f_ostart" value="${o?o.startArea:''}"></div>
+    </div>
+    <div class="form-row">
+      <div class="form-group"><label>终点区域</label><input type="text" id="f_oend" value="${o?o.endArea:''}"></div>
+      <div class="form-group"><label>骑行时长(分钟)</label><input type="number" id="f_odur" value="${o?o.duration:0}" min="1"></div>
+    </div>
+    <div class="form-row">
+      <div class="form-group"><label>状态</label><select id="f_ostatus">
+        <option value="进行中" ${o&&o.status==='进行中'?'selected':''}>进行中</option>
+        <option value="已支付" ${o&&o.status==='已支付'?'selected':''}>已支付</option>
+      </select></div>
+      <div class="form-group"><label>费用 (自动计算: 0.5元/分钟)</label><input type="text" id="f_ocost" readonly value="${o?o.cost.toFixed(2):''}"></div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-cancel btn-sm" onclick="closeModal()">取消</button>
+      <button class="btn btn-submit btn-sm" onclick="saveOrder('${editId||''}')">保存</button>
+    </div>`;
+  document.getElementById('f_odur').addEventListener('input', function() {
+    document.getElementById('f_ocost').value = (parseInt(this.value) * 0.5).toFixed(2);
+  });
+  document.getElementById('modalOverlay').classList.add('show');
+}
+
+function saveOrder(editId) {
+  let db = getDB();
+  let duration = parseInt(document.getElementById('f_odur').value);
+  let data = {
+    id: document.getElementById('f_oid').value.trim(),
+    vehicleId: document.getElementById('f_ovid').value.trim(),
+    userId: document.getElementById('f_ouid').value.trim(),
+    startArea: document.getElementById('f_ostart').value.trim(),
+    endArea: document.getElementById('f_oend').value.trim(),
+    duration: duration,
+    cost: duration * 0.5,
+    status: document.getElementById('f_ostatus').value
+  };
+  if (!data.id || !data.vehicleId || !data.userId) { alert('请填写完整信息！'); return; }
+  if (editId) {
+    let idx = db.orders.findIndex(o => o.id === editId);
+    if (idx >= 0) db.orders[idx] = data;
+  } else {
+    if (db.orders.find(o => o.id === data.id)) { alert('订单号已存在！'); return; }
+    db.orders.push(data);
+  }
+  saveDB(db);
+  closeModal();
+  renderOrderPage();
+}
+
+function deleteOrder(id) {
+  if (!confirm('确定删除该订单吗？')) return;
+  let db = getDB();
+  let idx = db.orders.findIndex(o => o.id === id);
+  if (idx >= 0) { db.orders.splice(idx, 1); saveDB(db); renderOrderPage(); }
+}
+
+// ==================== 财务流水 ====================
+function renderFinancePage() {
+  let db = getDB();
+  let list = db.finances;
+
+  let recharge = 0, orderIncome = 0, repairCost = 0, dispatchCost = 0;
+  db.finances.forEach(f => {
+    if (f.type === '用户充值') recharge += f.amount;
+    else if (f.type === '骑行扣费') orderIncome += f.amount;
+    else if (f.type === '车辆维修支出') repairCost += f.amount;
+    else if (f.type === '调度人员支出') dispatchCost += f.amount;
+  });
+  let totalIn = recharge + orderIncome;
+  let totalOut = repairCost + dispatchCost;
+  let balance = totalIn - totalOut;
+
+  document.getElementById('financeStats').innerHTML = `
+    <div class="stat-card green"><div class="num">¥${totalIn.toFixed(2)}</div><div class="label">总收入</div></div>
+    <div class="stat-card red"><div class="num">¥${totalOut.toFixed(2)}</div><div class="label">总支出</div></div>
+    <div class="stat-card ${balance>=0?'blue':'red'}"><div class="num">¥${balance.toFixed(2)}</div><div class="label">当前结余</div></div>
+  `;
+
+  let html = `<thead><tr><th>流水类型</th><th>金额</th><th>日期</th><th>备注</th></tr></thead><tbody>`;
+  for (let f of list) {
+    let cls = f.amount >= 0 ? 'green' : 'red';
+    html += `<tr><td>${f.type}</td><td style="color:${cls};">${f.amount>=0?'+':''}¥${f.amount.toFixed(2)}</td><td>${f.date}</td><td>${f.remark}</td></tr>`;
+  }
+  html += '</tbody>';
+  document.getElementById('financeTable').innerHTML = html;
+
+  document.getElementById('financeReport').innerHTML = `
+    <h3>📊 财务收支核算报告</h3>
+    <table class="report-table">
+      <tr><td class="label-col">💰 用户充值收入</td><td style="color:green;">+¥${recharge.toFixed(2)}</td></tr>
+      <tr><td class="label-col">🚲 骑行扣费收入</td><td style="color:green;">+¥${orderIncome.toFixed(2)}</td></tr>
+      <tr><td class="label-col" style="font-weight:700;">📈 收入合计</td><td style="font-weight:700;color:green;">¥${totalIn.toFixed(2)}</td></tr>
+      <tr><td class="label-col">🔧 车辆维修支出</td><td style="color:red;">-¥${repairCost.toFixed(2)}</td></tr>
+      <tr><td class="label-col">👷 调度人员支出</td><td style="color:red;">-¥${dispatchCost.toFixed(2)}</td></tr>
+      <tr><td class="label-col" style="font-weight:700;">📉 支出合计</td><td style="font-weight:700;color:red;">¥${totalOut.toFixed(2)}</td></tr>
+      <tr style="background:#e6f7ff;font-weight:700;font-size:15px;"><td class="label-col">🏦 资金结余</td><td style="color:${balance>=0?'#1a73e8':'#f5222d'};">¥${balance.toFixed(2)}</td></tr>
+    </table>`;
+}
+
+function openFinanceModal() {
+  document.getElementById('modalContent').innerHTML = `
+    <h3>添加财务流水</h3>
+    <div class="form-group"><label>流水类型</label><select id="f_ftype">
+      <option>用户充值</option><option>骑行扣费</option><option>车辆维修支出</option><option>调度人员支出</option>
+    </select></div>
+    <div class="form-row">
+      <div class="form-group"><label>金额</label><input type="number" id="f_famount" step="0.01"></div>
+      <div class="form-group"><label>日期</label><input type="date" id="f_fdate"></div>
+    </div>
+    <div class="form-group"><label>备注</label><input type="text" id="f_fremark"></div>
+    <div class="modal-footer">
+      <button class="btn btn-cancel btn-sm" onclick="closeModal()">取消</button>
+      <button class="btn btn-submit btn-sm" onclick="saveFinance()">保存</button>
+    </div>`;
+  document.getElementById('modalOverlay').classList.add('show');
+}
+
+function saveFinance() {
+  let db = getDB();
+  let amount = parseFloat(document.getElementById('f_famount').value);
+  let type = document.getElementById('f_ftype').value;
+  // 支出类自动转负数
+  if (type.includes('支出')) amount = -Math.abs(amount);
+  let data = {
+    type: type,
+    amount: amount,
+    date: document.getElementById('f_fdate').value,
+    remark: document.getElementById('f_fremark').value.trim()
+  };
+  if (!data.date || isNaN(data.amount)) { alert('请填写完整信息！'); return; }
+  db.finances.push(data);
+  saveDB(db);
+  closeModal();
+  renderFinancePage();
+}
+
+// ==================== 通用 ====================
+function closeModal() {
+  document.getElementById('modalOverlay').classList.remove('show');
+}
+
+// 点击遮罩关闭
+document.getElementById('modalOverlay').addEventListener('click', function(e) {
+  if (e.target === this) closeModal();
+});
+
+// 回车键登录
+document.addEventListener('keydown', function(e) {
+  if (e.key === 'Enter' && document.getElementById('loginPage').style.display !== 'none') {
+    doLogin();
+  }
+});
+
+// 初始化：渲染默认页面
+if (document.getElementById('mainLayout').classList.contains('active')) {
+  renderPage(currentPage);
+}
+</script>
+
+</body>
+</html>
